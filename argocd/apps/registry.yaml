@@ -1,0 +1,19 @@
+# The registry's certificate and its monthly restart. The registry Deployment itself is not managed here.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: registry
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:elliotJHarding/hestia-cluster.git
+    targetRevision: main
+    path: platform/registry
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: container-registry
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

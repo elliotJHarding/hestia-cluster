@@ -1,0 +1,49 @@
+# The registry reads its certificate only at start. cert-manager renews 30 days before
+# expiry, so a restart on the 1st of each month always loads the renewed certificate.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: registry-restarter
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: registry-restarter
+rules:
+- apiGroups: [apps]
+  resources: [deployments]
+  resourceNames: [registry]
+  verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: registry-restarter
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: registry-restarter
+subjects:
+- kind: ServiceAccount
+  name: registry-restarter
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: registry-restart
+spec:
+  schedule: "0 4 1 * *"
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          serviceAccountName: registry-restarter
+          restartPolicy: OnFailure
+          containers:
+          - name: kubectl
+            image: registry.k8s.io/kubectl:v1.31.5
+            args: [rollout, restart, deployment/registry]
+            resources:
+              requests: { cpu: 10m, memory: 32Mi }
+              limits: { memory: 64Mi }
