@@ -1,0 +1,19 @@
+# The only Application applied by hand. It syncs every Application and AppProject in argocd/apps.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: hestia-root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:elliotJHarding/hestia-cluster.git
+    targetRevision: main
+    path: argocd/apps
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

@@ -1,0 +1,31 @@
+# The Grub Planner web client (hestia-app apps/web). Retire it when the Expo web build replaces it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: meals-client-web
+  labels: { app: meals-client-web }
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: { app: meals-client-web }
+  template:
+    metadata:
+      labels: { app: meals-client-web }
+    spec:
+      imagePullSecrets: [{ name: registry-pull }]
+      containers:
+      - name: meals-client-web
+        image: grubplanner.co.uk:32000/meals_client_web@sha256:49cb3448a9c00120f98975b536070eb8290f748aa0d829269da027aab0a1c4ee
+        ports: [{ containerPort: 3000 }]
+        resources:
+          requests: { cpu: 10m, memory: 64Mi }
+          limits: { memory: 128Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: meals-client-web
+spec:
+  selector: { app: meals-client-web }
+  ports: [{ port: 80, targetPort: 3000 }]

@@ -1,0 +1,43 @@
+name: Set image
+description: Commit a new image tag to a manifest in hestia-cluster. ArgoCD then deploys it.
+inputs:
+  deploy-key:
+    description: SSH deploy key with write access to hestia-cluster
+    required: true
+  manifest:
+    description: Path of the manifest in hestia-cluster
+    required: true
+  image:
+    description: Image name without a tag
+    required: true
+  tag:
+    description: The new tag
+    required: true
+runs:
+  using: composite
+  steps:
+  - shell: bash
+    env:
+      DEPLOY_KEY: ${{ inputs.deploy-key }}
+      MANIFEST: ${{ inputs.manifest }}
+      IMAGE: ${{ inputs.image }}
+      TAG: ${{ inputs.tag }}
+    run: |
+      set -euo pipefail
+      key_file="$(mktemp)"
+      printf '%s\n' "$DEPLOY_KEY" > "$key_file"
+      export GIT_SSH_COMMAND="ssh -i $key_file -o IdentitiesOnly=yes"
+      repo="$(mktemp -d)"
+      git clone --depth 1 git@github.com:elliotJHarding/hestia-cluster.git "$repo"
+      cd "$repo"
+      [ "$(grep -c "image:" "$MANIFEST")" = 1 ] || { echo "${MANIFEST} must have exactly one image"; exit 1; }
+      sed -i -E "s#(image: )[^[:space:]]+#\1${IMAGE}:${TAG}#" "$MANIFEST"
+      grep -q "image: ${IMAGE}:${TAG}" "$MANIFEST" || { echo "No image ${IMAGE} in ${MANIFEST}"; exit 1; }
+      git diff --quiet && { echo "Already at ${TAG}"; exit 0; }
+      git -c user.name="hestia-deploy" -c user.email="hestia-deploy@users.noreply.github.com" \
+        commit -qam "Deploy ${IMAGE##*/} ${TAG:0:7}"
+      for attempt in 1 2 3; do
+        git push -q origin HEAD:main && exit 0
+        git pull -q --rebase origin main
+      done
+      exit 1

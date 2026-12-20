@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hestia-server
+  labels: { app: hestia-server }
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: { app: hestia-server }
+  template:
+    metadata:
+      labels: { app: hestia-server }
+    spec:
+      imagePullSecrets: [{ name: registry-pull }]
+      containers:
+      - name: hestia-server
+        image: grubplanner.co.uk:32000/meals@sha256:7460ef160c3858353f051d18898d00f06456ef031ba948390ac22b7c1ce1cd21
+        ports: [{ containerPort: 8080 }]
+        envFrom:
+        - secretRef: { name: hestia-server }
+        env:
+        - { name: GOOGLE_CLIENT_ID, value: 332635696815-pp29at5ilb3ggoib5b1teqjjjn4re0ni.apps.googleusercontent.com }
+        - { name: REDIRECT_URL, value: https://grubplanner.co.uk/calendar/link }
+        - { name: CLIENT_URL, value: https://grubplanner.co.uk }
+        - { name: SECURE_COOKIE, value: "false" }
+        - { name: REDIS_PORT, value: "14596" }
+        - { name: REDIS_DB_INDEX, value: "0" }
+        - { name: AI_SERVICE_BASE_URL, value: http://meal-plan-ai.default:8000 }
+        - { name: HESTIA_PUSH_FCM_CREDENTIALS_FILE, value: /etc/hestia/fcm/firebase-admin-key.json }
+        volumeMounts:
+        - { name: fcm, mountPath: /etc/hestia/fcm, readOnly: true }
+        readinessProbe:
+          httpGet: { path: /api/actuator/health/readiness, port: 8080 }
+          periodSeconds: 10
+        resources:
+          requests: { cpu: 100m, memory: 600Mi }
+          limits: { memory: 1200Mi }
+      volumes:
+      - name: fcm
+        secret: { secretName: hestia-fcm }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hestia-server
+spec:
+  selector: { app: hestia-server }
+  ports: [{ port: 80, targetPort: 8080 }]

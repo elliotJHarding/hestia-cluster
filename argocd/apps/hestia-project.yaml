@@ -1,0 +1,16 @@
+# Hestia apps can deploy only to the hestia namespace, and only from this repository.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: hestia
+  namespace: argocd
+spec:
+  description: Hestia household app
+  sourceRepos:
+  - git@github.com:elliotJHarding/hestia-cluster.git
+  destinations:
+  - server: https://kubernetes.default.svc
+    namespace: hestia
+  clusterResourceWhitelist:
+  - group: ""
+    kind: Namespace

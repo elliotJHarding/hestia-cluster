@@ -1,157 +1,41 @@
-# Meals Platform - ArgoCD GitOps Repository
+# hestia-cluster
 
-This repository contains the Kubernetes manifests for the Meals Platform managed via ArgoCD GitOps.
+The GitOps repository for Hestia on the MicroK8s cluster (162.244.31.253). ArgoCD syncs `main`. Do not change the cluster with `kubectl`: ArgoCD reverts it.
 
-## Architecture
+## Layout
 
-The platform consists of:
-- **meals**: Backend API service (Java/Spring Boot)
-- **meals-web-client**: Frontend React application  
-- **meals-opengraph**: SEO/OpenGraph service for social media previews
-- **Infrastructure**: Ingress routing with TLS termination
+| Path | What it holds |
+|---|---|
+| `argocd/root.yaml` | The root Application. It is the only file applied by hand. |
+| `argocd/apps/` | The AppProject `hestia`, the Application `hestia`, and the Application `sealed-secrets` (Helm chart, in `kube-system`). |
+| `hestia/` | Everything in the namespace `hestia`: `hestia-server`, `meals-client-web`, the Ingress, the Issuer, RBAC and the sealed secrets. |
+| `.github/actions/set-image/` | The action that app CI uses to commit a new image tag. |
 
-## Directory Structure
+## Deploys
+
+1. CI in `hestia-server` or `hestia-app` builds an image tagged with the commit SHA.
+2. CI runs `set-image`, which commits the new tag here. It uses the repository secret `CLUSTER_DEPLOY_KEY`.
+3. ArgoCD sees the commit and deploys it.
+
+To roll back, revert the tag commit.
+
+## Secrets
+
+Secrets are SealedSecrets. Only the controller in the cluster can decrypt them. To change a value, seal a new Secret:
 
 ```
-├── argocd-applications/          # ArgoCD Application definitions
-│   ├── root-app.yaml            # App-of-apps root application
-│   ├── meals-app.yaml           # Backend service application
-│   ├── meals-web-client-app.yaml # Frontend application
-│   ├── meals-opengraph-app.yaml # OpenGraph service application
-│   └── meals-infrastructure-app.yaml # Infrastructure application
-├── apps/                        # Application-specific manifests
-│   ├── meals/                   # Backend service (deployment.yaml, service.yaml, secrets.yaml)
-│   ├── meals-web-client/        # Frontend (deployment.yaml, service.yaml)
-│   └── meals-opengraph/         # OpenGraph service (deployment.yaml, service.yaml)
-├── infrastructure/              # Infrastructure components
-│   └── ingress/                # Ingress configuration (ingress.yaml)
-├── secrets/                    # Secrets management (template + docs)
-└── k8s-cluster-config/         # Original exported cluster state (reference)
+kubectl create secret generic hestia-server -n hestia --from-literal=KEY=value --dry-run=client -o yaml \
+  | kubeseal --controller-namespace kube-system --controller-name sealed-secrets-controller --format yaml --merge-into hestia/hestia-server/sealed-secret.yaml
 ```
 
-## Getting Started
+The controller's private key is backed up in `~/token/hestia-sealed-secrets-key.yaml`. If the cluster is rebuilt, apply that file to `kube-system` before the controller starts. Without the key, no sealed value can be decrypted.
 
-### Prerequisites
-- ArgoCD installed on your cluster
-- Repository access configured in ArgoCD
+## First install on a new cluster
 
-### Setup Instructions
+1. Install ArgoCD, and give it a repository key for `git@github.com:elliotJHarding/hestia-cluster.git`.
+2. Apply the sealed-secrets key backup to `kube-system`.
+3. Run `kubectl apply -f argocd/root.yaml`.
 
-1. **Update Repository URLs**: 
-   Edit all ArgoCD Application files to replace `https://github.com/your-username/meals_cluster.git` with your actual repository URL.
+## ArgoCD UI
 
-2. **Deploy Secrets** (⚠️ **Critical - Do this first**):
-   ```bash
-   # Create your production secrets file
-   cp secrets/meals-secrets.template.yaml secrets/meals-secrets.yaml
-   # Edit secrets/meals-secrets.yaml with your actual base64-encoded values
-   
-   # Deploy secrets to cluster
-   ./deploy-secrets.sh
-   ```
-
-3. **Deploy the Root Application**:
-   ```bash
-   kubectl apply -f argocd-applications/root-app.yaml
-   ```
-
-4. **Verify Deployment**:
-   - Check ArgoCD UI for application status
-   - Verify all applications are synced and healthy
-   - Ensure pods can access secrets without errors
-
-### Configuration
-
-#### Environment Variables & Secrets
-The meals backend configuration is split between environment variables and Kubernetes secrets:
-
-**Environment Variables** (non-sensitive):
-- Database/Redis URLs and connection parameters
-- Application URLs and redirect URLs
-- Feature flags and configuration options
-
-**Kubernetes Secrets** (sensitive data):
-- Database username and password
-- Redis password
-- Google OAuth client secret
-- JWT/session token secrets
-
-🔐 **Security Implementation**: All sensitive values are stored as Kubernetes secrets and referenced via `secretKeyRef`. See the [Secrets Management Guide](secrets/README.md) for details.
-
-#### Domain Configuration
-- **Primary Domain**: `grubplanner.co.uk`
-- **TLS**: Managed by cert-manager with Let's Encrypt
-- **Routing**: 
-  - `/` → meals-web-client (frontend)
-  - `/api/` → meals (backend API)
-  - `/opengraph/` → meals-opengraph (SEO service)
-
-### Management
-
-#### Updating Applications
-1. Update the relevant manifests in `apps/` directories
-2. Commit and push changes
-3. ArgoCD will automatically sync (if auto-sync is enabled)
-
-#### Adding New Applications
-1. Create new directory under `apps/`
-2. Add Kubernetes manifests (deployment.yaml, service.yaml, etc.)
-3. Create corresponding ArgoCD Application in `argocd-applications/`
-4. Commit changes - root app will deploy the new application
-
-#### Rollbacks
-Use ArgoCD UI or CLI to rollback to previous revisions:
-```bash
-argocd app rollback meals-platform --revision 1
-```
-
-### Excluded Resources
-
-The following auto-generated resources are intentionally excluded from GitOps management:
-- cert-manager controllers and webhooks
-- Calico CNI components  
-- CoreDNS, metrics-server, dashboard
-- microk8s system components
-- Auto-provisioned PVs/PVCs
-- kube-root-ca.crt ConfigMaps
-
-These are managed by the underlying platform (microk8s) and should not be version controlled.
-
-## Troubleshooting
-
-### Common Issues
-
-1. **Applications Stuck in Progressing**: Check resource quotas and node capacity
-2. **Image Pull Errors**: Verify registry access and image tags
-3. **Service Connectivity**: Check service names match in ingress configuration
-4. **TLS Certificate Issues**: Verify cert-manager issuer configuration
-
-### Monitoring
-
-- **ArgoCD UI**: Monitor application sync status and health
-- **Kubernetes Dashboard**: View resource status and logs
-- **Application Logs**: Use `kubectl logs` for debugging
-
-For more detailed troubleshooting, check the ArgoCD documentation and application-specific logs.
-
-## Security
-
-### Secrets Management
-This repository implements secure secret management:
-
-- **🔐 Kubernetes Secrets**: All sensitive data stored as secrets
-- **🚫 No Plain Text**: No sensitive values in deployment manifests
-- **📁 Separated Storage**: Actual secrets kept separate from application code
-- **🔄 Template System**: Safe templates for version control
-- **🛡️ Git Protection**: .gitignore prevents accidental secret commits
-
-### Security Best Practices Implemented
-- ✅ Database credentials secured
-- ✅ API keys and tokens secured  
-- ✅ OAuth secrets secured
-- ✅ Separation of sensitive/non-sensitive config
-- ✅ Base64 encoding for Kubernetes compliance
-- ✅ Comprehensive deployment automation
-- ✅ Documentation and guidelines
-
-For detailed security procedures, see [Secrets Management Guide](secrets/README.md).
+There is no public ingress. Run `kubectl port-forward -n argocd svc/argocd-server 8443:443`, then open https://localhost:8443.
