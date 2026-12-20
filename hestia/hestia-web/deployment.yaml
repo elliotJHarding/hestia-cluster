@@ -1,0 +1,33 @@
+# The Hestia web app (hestia-app apps/native, exported for the web). CI sets the image tag.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hestia-web
+  labels: { app: hestia-web }
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels: { app: hestia-web }
+  template:
+    metadata:
+      labels: { app: hestia-web }
+    spec:
+      imagePullSecrets: [{ name: registry-pull }]
+      containers:
+      - name: hestia-web
+        image: grubplanner.co.uk:32000/hestia-web:first-build-pending
+        ports: [{ containerPort: 8080 }]
+        readinessProbe:
+          httpGet: { path: /, port: 8080 }
+        resources:
+          requests: { cpu: 10m, memory: 16Mi }
+          limits: { memory: 64Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hestia-web
+spec:
+  selector: { app: hestia-web }
+  ports: [{ port: 80, targetPort: 8080 }]

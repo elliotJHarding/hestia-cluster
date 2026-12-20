@@ -16,6 +16,9 @@ spec:
   - host: hestia.elliotharding.dev
     http:
       paths:
+      - path: /
+        pathType: Prefix
+        backend: { service: { name: hestia-web, port: { number: 80 } } }
       - path: /api/
         pathType: Prefix
         backend: { service: { name: hestia-server, port: { number: 80 } } }

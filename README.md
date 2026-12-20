@@ -8,7 +8,7 @@ The GitOps repository for Hestia on the MicroK8s cluster (162.244.31.253). ArgoC
 |---|---|
 | `argocd/root.yaml` | The root Application. It is the only file applied by hand. |
 | `argocd/apps/` | The AppProject `hestia`, the Application `hestia`, and the Application `sealed-secrets` (Helm chart, in `kube-system`). |
-| `hestia/` | Everything in the namespace `hestia`: `hestia-server`, `meals-client-web`, the Ingress, the Issuer, RBAC and the sealed secrets. |
+| `hestia/` | Everything in the namespace `hestia`: `hestia-server`, `hestia-web`, `meals-client-web`, the Ingress, the Issuer, RBAC and the sealed secrets. |
 | `.github/actions/set-image/` | The action that app CI uses to commit a new image tag. |
 
 ## Deploys
