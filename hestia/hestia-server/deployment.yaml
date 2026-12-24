@@ -22,6 +22,7 @@ spec:
         env:
         - { name: GOOGLE_CLIENT_ID, value: 332635696815-pp29at5ilb3ggoib5b1teqjjjn4re0ni.apps.googleusercontent.com }
         - { name: REDIRECT_URL, value: https://grubplanner.co.uk/calendar/link }
+        - { name: MICROSOFT_REDIRECT_URL, value: https://hestia.elliotharding.dev/api/mail/outlook/callback }
         - { name: CLIENT_URL, value: https://grubplanner.co.uk }
         - { name: SECURE_COOKIE, value: "false" }
         - { name: REDIS_PORT, value: "14596" }
