@@ -16,7 +16,7 @@ spec:
       imagePullSecrets: [{ name: registry-pull }]
       containers:
       - name: hestia-web
-        image: grubplanner.co.uk:32000/hestia-web:310bb1398778ab2c649e67778e7c2a4e07a1f53a
+        image: grubplanner.co.uk:32000/hestia-web:45d1da280eb6aebb8639fe994084f333b6f1f1a2
         ports: [{ containerPort: 8080 }]
         readinessProbe:
           httpGet: { path: /, port: 8080 }
