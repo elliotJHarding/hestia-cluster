@@ -29,6 +29,7 @@ spec:
         - { name: REDIS_DB_INDEX, value: "0" }
         - { name: AI_SERVICE_BASE_URL, value: http://meal-plan-ai.default:8000 }
         - { name: HESTIA_PUSH_FCM_CREDENTIALS_FILE, value: /etc/hestia/fcm/firebase-admin-key.json }
+        - { name: HESTIA_DAILY_REVIEW_ENABLED, value: "true" }
         volumeMounts:
         - { name: fcm, mountPath: /etc/hestia/fcm, readOnly: true }
         readinessProbe:
