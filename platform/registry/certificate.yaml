@@ -1,4 +1,5 @@
-# The registry (grubplanner.co.uk:32000) serves TLS itself, from the secret registry-certs.
+# The registry (registry.elliotharding.dev:32000) serves TLS itself, from the secret registry-certs.
+# grubplanner.co.uk is its old name. Remove it before that domain expires on 12 January 2027, or renewal fails.
 apiVersion: cert-manager.io/v1
 kind: Issuer
 metadata:
@@ -20,7 +21,7 @@ metadata:
   name: registry-certs
 spec:
   secretName: registry-certs
-  dnsNames: [grubplanner.co.uk]
+  dnsNames: [registry.elliotharding.dev, grubplanner.co.uk]
   issuerRef:
     kind: Issuer
     name: letsencrypt-prod
