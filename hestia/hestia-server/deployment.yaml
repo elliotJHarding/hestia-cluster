@@ -15,7 +15,7 @@ spec:
       imagePullSecrets: [{ name: registry-pull }]
       containers:
       - name: hestia-server
-        image: registry.elliotharding.dev:32000/hestia-server:cccab8e283e52f397cf318238a145090c7c53436
+        image: registry.elliotharding.dev:32000/hestia-server:21f8a50947a54eced6aeda3c4c87a6884a518ac3
         ports: [{ containerPort: 8080 }]
         envFrom:
         - secretRef: { name: hestia-server }
