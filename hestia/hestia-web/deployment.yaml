@@ -16,7 +16,7 @@ spec:
       imagePullSecrets: [{ name: registry-pull }]
       containers:
       - name: hestia-web
-        image: registry.elliotharding.dev:32000/hestia-web:121d9c056b4bad61fdb2ca10047a31b17d2c9ca6
+        image: registry.elliotharding.dev:32000/hestia-web:14139235fbc4c0d5150f8b2291e430675ca72b1e
         ports: [{ containerPort: 8080 }]
         readinessProbe:
           httpGet: { path: /, port: 8080 }
